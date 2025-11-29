@@ -17,6 +17,11 @@ export class WeatherController {
         return this.weatherService.findAll(query);
     }
 
+    @Get('insights')
+    async getInsights(@Query() query: any) {
+        return this.weatherService.getInsights(query);
+    }
+
     @Get('export.csv')//export csv
     async exportCsv(@Res() res: Response,
     @Query() query: any) {

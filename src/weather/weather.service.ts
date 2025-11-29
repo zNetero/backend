@@ -45,4 +45,114 @@ export class WeatherService {
             humidity_pct: doc.data?.humidity_pct,
         }));
     }
+
+    async getInsights(query: any) {
+    const days = Number(query.days ?? 3);
+
+    const now = new Date();
+    const fromDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+    const fromIso = fromDate.toISOString();
+
+    const docs = await this.weatherModel
+        .find({ timestamp_utc: {$gte: fromIso}})
+        .sort({ timestamp_utc: 1})
+        .exec();
+
+    if(!docs.length) {
+        return {
+            period_days: days,
+            stats: null,
+            trend: null,
+            comfort: null,
+            summary: 'No data available'
+        };
+    }
+
+    const temps: number[] = [];
+    const hums: number[] = [];
+
+    docs.forEach((doc) => {
+        const t = doc.data?.temperature_c;
+        const h = doc.data?.humidity_pct;
+
+        if(typeof t === 'number') temps.push(t);
+        if(typeof h === 'number') hums.push(h);
+    });
+
+    const avg = (arr: number[]) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+
+    const avgTemp = avg(temps);
+    const avgHum = avg(hums);
+    const minTemp = temps.length ? Math.min(...temps) : null;
+    const maxTemp = temps.length ? Math.max(...temps) : null;
+    
+    //comparing first half with last half
+    let tempTrend: 'warming' | 'cooling' | 'stable' | null = null;
+    let tempDelta: number | null = null;
+
+    if(temps.length >= 4) {
+        const mid = Math.floor(temps.length / 2);
+        const firstAvg = avg(temps.slice(0, mid))!;
+        const lastAvg = avg(temps.slice(mid))!;
+        tempDelta = Number((lastAvg - firstAvg).toFixed(2));
+
+        if(tempDelta > 1) tempTrend = 'warming';
+        else if(tempDelta < -1) tempTrend = 'cooling';
+        else tempTrend = 'stable'
+    }
+    
+    let comfortScore: number | null = null;
+    let comfortCategory: string | null = null;
+
+    if(avgTemp != null && avgHum != null) {
+        const tempPenalty = Math.min(Math.abs(avgTemp - 24) * 3, 60);
+        const humPenalty = Math.min(Math.abs(avgHum - 50) * 2, 40);
+        comfortScore = Math.max(0, 100 - (tempPenalty + humPenalty));
+        comfortScore = Number(comfortScore.toFixed(0));
+
+        if(comfortScore >= 80) comfortCategory = 'very comfortable';
+        else if(comfortScore >= 60) comfortCategory = 'comfortable';
+        else if(comfortScore >= 40) comfortCategory = 'uncomfortable';
+        else comfortCategory = 'very uncomfortable'; 
+    }
+
+    const summaryParts: string[] = [];
+
+    if(avgTemp != null) {
+        summaryParts.push(`Average temperature is ${avgTemp.toFixed(1)} °C in the last ${days} days`);
+    }
+    if(tempTrend && tempDelta != null) {
+        if(tempTrend === 'warming') {
+            summaryParts.push(`Tendency of warming (high of ${tempDelta} °C)`);    
+        }else if(tempTrend === 'cooling') {
+            summaryParts.push(`Tendecy of cooling(low of ${tempDelta} °C)`)
+        }
+        else {
+            summaryParts.push(`Temperature estable`);
+        }
+    }
+
+    const summary = summaryParts.join('')
+
+    return {
+        period_days: days,
+        stats: {
+            count: docs.length,
+            avg_temperature_c: avgTemp,
+            avg_humidity_pct: avgHum,
+            min_temperature_c: minTemp,
+            max_temperature_c: maxTemp,
+        },
+        trend: {
+            temperature_trend: tempTrend,
+            temperature_delta: tempDelta,
+        },
+        comfort: {
+            score: comfortScore,
+            category: comfortCategory,
+        },
+        summary,
+    };
+    }
 }
+
