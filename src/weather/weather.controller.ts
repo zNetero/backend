@@ -2,6 +2,7 @@ import { Controller, Post, Body, Get, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { WeatherService } from './weather.service';
 import { WeatherExportService } from './weather.export.service';
+import { FilterWeatherDto } from './dto/filter-weather.dto';
 
 @Controller('api/weather')
 export class WeatherController {
@@ -9,6 +10,11 @@ export class WeatherController {
         private weatherService: WeatherService,
         private exportService: WeatherExportService,
     ) {}
+
+    @Get()
+    async getFilteredLogs(@Query() filterDto: FilterWeatherDto) {
+        return this.weatherService.findAll(filterDto);
+    }
 
     @Post('logs')//receive logs from worker
     async createLog(@Body() payload: any) {

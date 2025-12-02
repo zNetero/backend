@@ -9,7 +9,9 @@ import { WeatherExportService } from './weather.export.service';
     MongooseModule.forFeature([ {
       name: WeatherLog.name, schema: WeatherLogSchema
     }
-  ])
+  ]),
+  MongooseModule.forRoot('mongodb://mongo-weather:27017/weather_db'),
+  WeatherModule,
   ],
   providers: [WeatherService, WeatherExportService],
   controllers: [WeatherController]

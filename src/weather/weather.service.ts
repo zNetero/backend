@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { WeatherLog } from './schemas/weather.schema';
+import { FilterWeatherDto } from './dto/filter-weather.dto';
 
 @Injectable()
 export class WeatherService {
@@ -19,13 +20,37 @@ export class WeatherService {
     }
 
     async findAll(query: any) {//logs retrieval with filters
-        const { date_from, date_to, limit = 100, page = 1 } = query;
+        const { 
+            date_from, 
+            date_to, 
+            limit = 100, 
+            page = 1,
+            minTemp,
+            maxTemp,
+            lat,
+            lon,
+        } = query;
+
         const filters: any = {};
 
         if(date_from || date_to) {
             filters.timestamp_utc = {};
             if(date_from) filters.timestamp_utc.$gte = date_from;
             if(date_to) filters.timestamp_utc.$lte = date_to;
+        }
+
+        if(minTemp || maxTemp) {
+            filters['data.temperature_c'] = {}
+            if(minTemp) filters['data.temperature_c'].$gte = Number(minTemp);
+            if(maxTemp) filters['data.temperature_c'].$lte = Number(maxTemp);
+        }
+
+        if(lat) {
+            filters['location.lat'] = Number(lat);
+        }
+
+        if(lon) {
+            filters['location.lon'] = Number(lon);
         }
 
         return this.weatherModel
@@ -151,7 +176,7 @@ export class WeatherService {
             score: comfortScore,
             category: comfortCategory,
         },
-        summary,
+        summary, 
     };
     }
 }
