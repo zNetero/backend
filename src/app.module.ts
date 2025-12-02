@@ -6,7 +6,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { WeatherModule } from './weather/weather.module';
-
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -22,6 +22,7 @@ import { WeatherModule } from './weather/weather.module';
     UsersModule,
     AuthModule,
     WeatherModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [AppService],
