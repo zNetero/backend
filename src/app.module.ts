@@ -15,8 +15,9 @@ import { AiModule } from './ai/ai.module';
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (cfg: ConfigService) => ({
-        uri: cfg.get<string>('MONGO_URI')
-      }),
+          uri: cfg.get<string>('MONGO_URI'),
+          dbName: cfg.get<string>('MONGO_DB'),
+        }),
       inject: [ConfigService],
     }),
     UsersModule,
@@ -27,5 +28,4 @@ import { AiModule } from './ai/ai.module';
   controllers: [AppController],
   providers: [AppService],
 })
-
 export class AppModule {}
