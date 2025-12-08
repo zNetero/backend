@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as XLSX from 'xlsx';
 
-@Injectable() 
+@Injectable()
 export class WeatherExportService {
     generateCSV(data: any[]): string {
         const header = Object.keys(data[0] ?? {});

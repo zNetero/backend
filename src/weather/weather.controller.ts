@@ -1,63 +1,72 @@
-import { Controller, Post, Body, Get, Query, Res } from '@nestjs/common';
+import { Controller, Post, Body, Get, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { WeatherService } from './weather.service';
 import { WeatherExportService } from './weather.export.service';
 import { FilterWeatherDto } from './dto/filter-weather.dto';
 
-@Controller('api/weather')
+@Controller('weather')
 export class WeatherController {
-    constructor(
-        private weatherService: WeatherService,
-        private exportService: WeatherExportService,
-    ) {}
+  constructor(
+    private weatherService: WeatherService,
+    private exportService: WeatherExportService,
+  ) { }
 
-    @Get()
-    async getFilteredLogs(@Query() filterDto: FilterWeatherDto) {
-        return this.weatherService.findAll(filterDto);
-    }
+  @Get()
+  async getFilteredLogs(@Query() filterDto: FilterWeatherDto) {
+    return this.weatherService.findAll(filterDto);
+  }
 
-    @Post('logs')//receive logs from worker
-    async createLog(@Body() payload: any) {
-        return this.weatherService.create(payload);
-    }
+  @Post('logs')
+  async createLog(@Body() payload: any) {
+    return this.weatherService.create(payload);
+  }
+  @Post('seed/random')
+  async seedRandom() {
+    return this.weatherService.fetchRandomCityAndStore();
+  }
 
-    @Get('logs')
-    async getLogs(@Query() query: any) {
-        return this.weatherService.findAll(query);
-    }
+  @Get('fortaleza/fetch')
+  async fetchFortaleza() {
+    return this.weatherService.fetchFortalezaCurrentAndStore();
+  }
 
-    @Get('insights')
-    async getInsights(@Query() query: any) {
-        return this.weatherService.getInsights(query);
-    }
+  @Get('logs')
+  async getLogs(@Query() query: any) {
+    return this.weatherService.findAll(query);
+  }
 
-    @Get('export.csv')//export csv
-    async exportCsv(@Res() res: Response, @Query() query: any) {
-        const rows = await this.weatherService.findForExport(query);
-        const csv = this.exportService.generateCSV(rows);
+  @Get('insights')
+  async getInsights(@Query() query: any) {
+    return this.weatherService.getInsights(query);
+  }
 
-        res.setHeader('Content-Type', 'text/csv');
-        res.setHeader('Content-Disposition', 'attachment; filename=weather.csv');
+  @Get('export.csv')//export csv
+  async exportCsv(@Res() res: Response, @Query() query: any) {
+    const rows = await this.weatherService.findForExport(query);
+    const csv = this.exportService.generateCSV(rows);
 
-        return res.send(csv);
-    }
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=weather.csv');
 
-   @Get('export.xlsx')//export xlsx
-    async exportXlsx(@Res() res: Response, @Query() query: any) {
-         const rows = await this.weatherService.findForExport(query);
-         const buffer = await this.exportService.generateXLSX(rows);
+    return res.send(csv);
+  }
+
+  @Get('export.xlsx')//export xlsx
+  async exportXlsx(@Res() res: Response, @Query() query: any) {
+    const rows = await this.weatherService.findForExport(query);
+    const buffer = await this.exportService.generateXLSX(rows);
 
 
-         res.setHeader(
-            'Content-Type',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-         )
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
 
-         res.setHeader(
-            'Content-Disposition',
-            'attachment; filename=weather.xlsx',
-         );
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename=weather.xlsx',
+    );
 
-         return res.end(buffer);
-   }
+    return res.end(buffer);
+  }
 }

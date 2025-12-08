@@ -39,7 +39,7 @@ export class AiService {
             humidity_trend:
                 last.humidity_p > previous.humidity_p ? 'rising' :
                 last.humidity_p < previous.humidity_p ? 'falling' :
-                'stable', 
+                'stable',
         };
     }
 
@@ -54,7 +54,6 @@ export class AiService {
         );
 
         const threshold = std * 1.5;
-        
         const anomalies = data.filter(d => Math.abs(d.temperature_c - avg) > threshold);
 
         return {
